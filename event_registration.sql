@@ -209,8 +209,10 @@ WHERE r.event_id IS NULL
   AND NOT EXISTS (
       SELECT 1
       FROM events existing
-      WHERE existing.event_abbr = COALESCE(NULLIF(r.event, ''), 'LEGACY')
-        AND existing.event_year = COALESCE(NULLIF(r.year, ''), '0000')
+      WHERE CONVERT(existing.event_abbr USING utf8mb4) COLLATE utf8mb4_general_ci
+              = CONVERT(COALESCE(NULLIF(r.event, ''), 'LEGACY') USING utf8mb4) COLLATE utf8mb4_general_ci
+        AND CONVERT(existing.event_year USING utf8mb4) COLLATE utf8mb4_general_ci
+              = CONVERT(COALESCE(NULLIF(r.year, ''), '0000') USING utf8mb4) COLLATE utf8mb4_general_ci
   );
 
 SET @drop_legacy_email_unique = (
@@ -250,8 +252,10 @@ DEALLOCATE PREPARE add_event_email_index_stmt;
 
 UPDATE registrants r
 JOIN events e
-  ON e.event_abbr = COALESCE(NULLIF(r.event, ''), 'LEGACY')
- AND e.event_year = COALESCE(NULLIF(r.year, ''), '0000')
+  ON CONVERT(e.event_abbr USING utf8mb4) COLLATE utf8mb4_general_ci
+       = CONVERT(COALESCE(NULLIF(r.event, ''), 'LEGACY') USING utf8mb4) COLLATE utf8mb4_general_ci
+ AND CONVERT(e.event_year USING utf8mb4) COLLATE utf8mb4_general_ci
+       = CONVERT(COALESCE(NULLIF(r.year, ''), '0000') USING utf8mb4) COLLATE utf8mb4_general_ci
 SET r.event_id = e.id
 WHERE r.event_id IS NULL;
 
