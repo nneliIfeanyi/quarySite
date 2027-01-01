@@ -2,6 +2,9 @@ const steps = document.querySelectorAll('.form-step')
 const nextBtn = document.querySelector('#nextBtn')
 const prevBtn = document.querySelector('#prevBtn')
 const registrationForm = document.querySelector('#register')
+const progressBar = document.querySelector('#registrationProgressBar')
+const stepLabel = document.querySelector('#registrationStepLabel')
+const progressTrack = document.querySelector('.registration-progress-track')
 
 let currentStep = 0
 
@@ -14,6 +17,18 @@ const showStep = (index) => {
 
   // Disable Prev button on first step
   prevBtn.disabled = index === 0
+
+  if (progressBar) {
+    progressBar.style.width = `${((index + 1) / steps.length) * 100}%`
+  }
+  if (progressTrack) {
+    progressTrack.setAttribute('aria-valuemax', steps.length)
+    progressTrack.setAttribute('aria-valuenow', index + 1)
+  }
+  if (stepLabel) {
+    const stepNames = ['Personal information', 'Address & occupation']
+    stepLabel.textContent = `Step ${index + 1} of ${steps.length} · ${stepNames[index] || 'Registration details'}`
+  }
 
   // Change Next button to Submit on last step
   if (index === steps.length - 1) {

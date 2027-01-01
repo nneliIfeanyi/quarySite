@@ -1,11 +1,6 @@
 <?php
-session_start();
-
-// Check if admin is logged in, otherwise redirect to login page
-if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
-    header('Location: index.php');
-    exit();
-}
+require_once '../includes/admin_auth.php';
+requireAdminLogin();
 
 require_once '../includes/db_connect.php';
 require_once '../includes/config.php';

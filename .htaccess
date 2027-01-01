@@ -1,6 +1,10 @@
 # Enable rewriting engine
 RewriteEngine On
 
+<Files ".env">
+    Require all denied
+</Files>
+
 # Hide .php extension
 RewriteCond %{REQUEST_FILENAME}.php -f
 RewriteRule ^([^/]+)$ $1.php [L]
