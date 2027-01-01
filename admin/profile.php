@@ -1,11 +1,6 @@
 <?php
-session_start();
-
-// Check if admin is logged in, otherwise redirect to login page
-if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
-    header('Location: index.php');
-    exit();
-}
+require_once '../includes/admin_auth.php';
+requireAdminLogin();
 
 require_once '../includes/db_connect.php';
 require_once '../includes/config.php';
@@ -18,7 +13,7 @@ if (!$registrant_id || !is_numeric($registrant_id)) {
 }
 
 // Fetch registrant from the database
-$stmt = $pdo->prepare("SELECT * FROM registrants WHERE id = ?");
+$stmt = $pdo->prepare("SELECT r.*, e.name AS event_name, e.event_year AS linked_event_year FROM registrants r LEFT JOIN events e ON e.id = r.event_id WHERE r.id = ?");
 $stmt->execute([$registrant_id]);
 $registrant = $stmt->fetch();
 
@@ -36,6 +31,7 @@ if (!$registrant) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registrant Profile</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="../assets/css/portal.css?v=4" rel="stylesheet">
     <style>
         /* Sidebar styles */
         .sidebar {
@@ -65,7 +61,7 @@ if (!$registrant) {
     </style>
 </head>
 
-<body>
+<body class="admin-body">
     <?php require_once __DIR__ . '/inc/nav.php'; ?>
 
     <div class="container-fluid">
@@ -173,6 +169,10 @@ if (!$registrant) {
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
+                                <h6 class="text-muted">Event</h6>
+                                <p class="h5"><?= htmlspecialchars($registrant['event_name'] ?: $registrant['event']) ?><?= $registrant['linked_event_year'] ? ' · ' . htmlspecialchars($registrant['linked_event_year']) : '' ?></p>
+                            </div>
+                            <div class="col-md-6 mb-3">
                                 <h6 class="text-muted">Registration Date</h6>
                                 <p class="h5"><?= htmlspecialchars($registrant['registration_date'] ?? 'N/A') ?></p>
                             </div>
@@ -181,7 +181,7 @@ if (!$registrant) {
                         <hr>
 
                         <div class="d-flex gap-2">
-                            <a href="download_tag.php?id=<?= rawurlencode($registrant['registration_tag']) ?>" class="btn btn-success">Download Tag</a>
+                            <a href="../pdf_download.php?id=<?= rawurlencode($registrant['registration_tag']) ?>" class="btn btn-success" data-loading-label="Preparing tag…">Download Tag</a>
                             <button type="button" class="btn btn-danger btn-delete" data-id="<?= htmlspecialchars($registrant['id']) ?>" data-name="<?= htmlspecialchars($registrant['title'] . ' ' . $registrant['surname'] . ' ' . $registrant['othernames']) ?>">Delete Registration</button>
                         </div>
                     </div>
@@ -206,7 +206,7 @@ if (!$registrant) {
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                        <button type="submit" class="btn btn-danger" data-loading-label="Deleting…">Yes, Delete</button>
                     </div>
                 </form>
             </div>

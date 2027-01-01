@@ -1,7 +1,7 @@
 <?php
-session_start();
-session_unset();
-session_destroy();
+require_once '../includes/admin_auth.php';
+startAdminSession();
+clearAdminSession();
 header('Location: index.php');
 exit();
 ?>

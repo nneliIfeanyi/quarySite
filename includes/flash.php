@@ -69,7 +69,7 @@ function displayFlash($key, $alertClass = 'alert-info', $delete = true)
     }
 
     foreach ($messages as $message) {
-        echo '<div class="alert ' . htmlspecialchars($alertClass) . ' alert-dismissible fade show" role="alert">';
+        echo '<div class="alert ' . htmlspecialchars($alertClass) . ' alert-dismissible fade show" role="alert" data-toast="true">';
         echo htmlspecialchars($message);
         echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
         echo '</div>';

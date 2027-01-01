@@ -3,16 +3,13 @@ require_once 'includes/db_connect.php';
 require_once 'includes/config.php';
 require_once 'tcpdf/tcpdf.php'; // Ensure TCPDF is loaded before MYPDF class definition
 
-// Enable error reporting for debugging
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
 // Extend TCPDF to include custom Header and Footer
 class MYPDF extends TCPDF
 {
     // Explicit property to avoid undefined property notices
     public $registration_date = '';
+    public $event_name = '';
+    public $event_year = '';
     //Page header
     public function Header()
     {
@@ -24,7 +21,7 @@ class MYPDF extends TCPDF
         $this->Cell(0, 10, 'Revival Labourers', 0, 1, 'C', 0, '', 0, false, 'M', 'M');
         // Set font for subtitle
         $this->SetFont('helvetica', '', 10);
-        $this->Cell(0, 7, 'Reg. Tag: ' . EVENT . YEAR, 0, 1, 'C', 0, '', 0, false, 'M', 'M');
+        $this->Cell(0, 7, 'Reg. Tag: ' . $this->event_name . $this->event_year, 0, 1, 'C', 0, '', 0, false, 'M', 'M');
     }
 
     // Page footer
@@ -43,10 +40,13 @@ class MYPDF extends TCPDF
 if (isset($_GET['id'])) {
     $reg_id = $_GET['id'];
     // Search for the registrant in the database
-    $stmt = $pdo->prepare("SELECT * FROM registrants WHERE registration_tag = ?");
+    $stmt = $pdo->prepare("SELECT r.*, e.name AS event_name, e.event_year, e.theme AS event_theme FROM registrants r LEFT JOIN events e ON e.id = r.event_id WHERE r.registration_tag = ?");
     $stmt->execute([$reg_id]);
     $registrant = $stmt->fetch(PDO::FETCH_ASSOC);
-    $user_id = $registrant['id'];
+    if (!$registrant) {
+        http_response_code(404);
+        exit('Registration tag not found.');
+    }
     $gender = $registrant['gender'];
     $registration_tag = $registrant['registration_tag'];
     $surname = $registrant['title'] . ' ' . $registrant['surname'];
@@ -58,7 +58,9 @@ if (isset($_GET['id'])) {
     $pdf->SetCreator(PDF_CREATOR);
     $pdf->SetAuthor('Revival Labourers Registration Portal');
     $pdf->SetTitle('Registration Tag');
-    $pdf->SetSubject(EVENT . ' Registration Tag');
+    $pdf->SetSubject(($registrant['event_name'] ?: 'Event') . ' Registration Tag');
+    $pdf->event_name = $registrant['event_name'] ?: $registrant['event'];
+    $pdf->event_year = $registrant['event_year'] ?: $registrant['year'];
 
     // Set auto page breaks
     $pdf->SetAutoPageBreak(TRUE, PDF_MARGIN_BOTTOM);
@@ -71,7 +73,7 @@ if (isset($_GET['id'])) {
     $pdf->SetMargins(PDF_MARGIN_LEFT, 30, PDF_MARGIN_RIGHT); // left, top, right margins
 
     // Set registrant data for footer (needs to be set before AddPage)
-    $pdf->registration_date = date('Y-m-d H:i:s'); // For new registration
+    $pdf->registration_date = $registrant['registration_date'];
 
     // Add a page
     $pdf->AddPage();
@@ -81,7 +83,7 @@ if (isset($_GET['id'])) {
     // Set font
     $pdf->SetFont('helvetica', '', 12);
     // output a title and some text
-    $pdf->Cell(0, 10, 'THEME: ' . THEME, 0, 1, 'C', 0, '', 0, false, 'M', 'M');
+    $pdf->Cell(0, 10, 'THEME: ' . ($registrant['event_theme'] ?: ''), 0, 1, 'C', 0, '', 0, false, 'M', 'M');
     // Determine avatar image based on gender and build absolute path
     $avatar_path = ($gender == 'Male') ? 'assets/img/male.png' : 'assets/img/female.png';
     $avatar_file = __DIR__ . '/' . $avatar_path;
@@ -115,25 +117,6 @@ if (isset($_GET['id'])) {
     $pdf->SetFont('helvetica', 'B', 16);
     $pdf->Cell(0, 8, 'RL-CODE: ' . $registration_tag, 0, 1, 'C', 0, '', 0);
 
-    // Close and output PDF document
-    $pdf_file_path = "tags/registration_" . $registration_tag . ".pdf";
-    $pdf->Output(__DIR__ . '/' . $pdf_file_path, 'I'); // Save to server
-
-    // Stream the PDF file for download
-    header('Content-Type: application/pdf');
-    header("Content-Disposition: attachment; filename=registration_{$registration_tag}.pdf");
-    readfile(__DIR__ . '/' . $pdf_file_path);
-
-    // check if exist
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM attendance WHERE reg_id = ?");
-    $stmt->execute([$reg_id]);
-    if ($stmt->fetchColumn() > 0) {
-        //$errors[] = 'This phone number is already registered.';
-        return false;
-    } else {
-        //insert New Record
-        $stmt = $pdo->prepare("INSERT INTO attendance (reg_id, event, year) VALUES (?, ?, ?)");
-        $stmt->execute([$reg_id, EVENT, YEAR]);
-    }
+    $pdf->Output('registration_' . $registration_tag . '.pdf', 'D');
     exit();
 }

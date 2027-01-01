@@ -1,59 +1,30 @@
-<?php
-// Sidebar partial for admin pages
-?>
-<?php
-// decide which filter is currently selected (used to highlight active item)
-$filter = $_GET['filter'] ?? 'all';
-?>
-<!-- Offcanvas Sidebar (for mobile) -->
-<div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasSidebar" aria-labelledby="offcanvasSidebarLabel">
+<div class="offcanvas offcanvas-start admin-offcanvas" tabindex="-1" id="offcanvasSidebar" aria-labelledby="offcanvasSidebarLabel">
     <div class="offcanvas-header">
-        <h5 class="offcanvas-title" id="offcanvasSidebarLabel">Menu</h5>
-        <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <div>
+            <span class="admin-nav-eyebrow">Workspace</span>
+            <h2 class="offcanvas-title" id="offcanvasSidebarLabel">Admin menu</h2>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
     </div>
     <div class="offcanvas-body p-0">
-        <nav class="nav flex-column sidebar p-3">
-            <a class="nav-link" href="../index.php">New Registration</a>
-            <div class="dropdown">
-                <a class="nav-link dropdown-toggle<?= in_array($filter, ['all', 'quarrysite', 'ccr', 'yomcon']) ? ' active' : '' ?>" href="#" id="dbDropdownMobile" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    Database
-                </a>
-                <ul class="dropdown-menu" aria-labelledby="dbDropdownMobile">
-                    <li><a class="dropdown-item<?= $filter === 'all' ? ' active' : '' ?>" href="view_registrations.php?filter=all">All registrations</a></li>
-                    <li><a class="dropdown-item<?= $filter === 'quarrysite' ? ' active' : '' ?>" href="view_registrations.php?filter=quarrysite">Quarrysite registrations</a></li>
-                    <li><a class="dropdown-item<?= $filter === 'ccr' ? ' active' : '' ?>" href="view_registrations.php?filter=ccr">CCR registrations</a></li>
-                    <li><a class="dropdown-item<?= $filter === 'yomcon' ? ' active' : '' ?>" href="view_registrations.php?filter=yomcon">YOMCON registrations</a></li>
-                </ul>
-            </div>
-            <a class="nav-link" href="logout.php">Logout</a>
+        <nav class="nav flex-column admin-sidebar" aria-label="Admin navigation">
+            <span class="admin-nav-eyebrow">Manage</span>
+            <?php $renderAdminLinks(); ?>
+            <a class="nav-link admin-signout-link" href="logout.php">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></svg>
+                <span>Sign out</span>
+            </a>
         </nav>
     </div>
 </div>
 
-<!-- Desktop Sidebar -->
-<aside class="col-lg-2 d-none d-lg-block bg-light sidebar p-3">
-    <nav class="nav flex-column">
-        <a class="nav-link" href="../index.php">New Registration</a>
-        <div class="dropdown">
-            <a class="nav-link dropdown-toggle<?= in_array($filter, ['all', 'quarrysite', 'ccr', 'yomcon']) ? ' active' : '' ?>" href="#" id="dbDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                Database
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="dbDropdown">
-                <li><a class="dropdown-item<?= $filter === 'all' ? ' active' : '' ?>" href="view_registrations.php?filter=all">All registrations</a></li>
-                <li><a class="dropdown-item<?= $filter === 'quarrysite' ? ' active' : '' ?>" href="view_registrations.php?filter=quarrysite">Quarrysite registrations</a></li>
-                <li><a class="dropdown-item<?= $filter === 'ccr' ? ' active' : '' ?>" href="view_registrations.php?filter=ccr">CCR registrations</a></li>
-                <li><a class="dropdown-item<?= $filter === 'yomcon' ? ' active' : '' ?>" href="view_registrations.php?filter=yomcon">YOMCON registrations</a></li>
-            </ul>
-        </div>
-        <a class="nav-link" href="logout.php">Logout</a>
+<aside class="col-lg-2 d-none d-lg-block admin-sidebar-column">
+    <nav class="nav flex-column admin-sidebar" aria-label="Admin navigation">
+        <span class="admin-nav-eyebrow">Manage</span>
+        <?php $renderAdminLinks(); ?>
+        <a class="nav-link admin-signout-link" href="logout.php">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></svg>
+            <span>Sign out</span>
+        </a>
     </nav>
 </aside>
-
-<!-- 
-Database onclick is to be a bootsrap dropdown comprises of, 
- --- all registration,
- --- quarrysite registrations,
- --- CCR registration, as dropdown items nav link.
-If all registration onclick,the display on view_registration.php should be the result of select all from registrants.
-If CCR registrations onclick,the display on view_registration.php should be the result of select all from attedance where event = Christian Couples Retreat (CCR) and year = current year. 
- -->

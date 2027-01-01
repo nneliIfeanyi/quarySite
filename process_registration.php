@@ -2,7 +2,9 @@
 session_start();
 require_once 'includes/db_connect.php';
 require_once 'includes/config.php';
+require_once 'includes/events.php';
 require_once 'includes/flash.php';
+$currentEvent = getCurrentEvent($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['surname'])) {
     // Server-side validation and sanitization for new registration
@@ -25,6 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['surname'])) {
     $l_assembly = htmlspecialchars(trim($_POST['l_assembly'] ?? ''));
 
     $errors = [];
+    if (!eventAcceptsRegistrations($currentEvent)) {
+        $errors[] = 'Registration is not currently open for an event.';
+    }
 
     // Required field checks
     if (empty($surname)) {
@@ -63,19 +68,26 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['surname'])) {
 
     // Check if phone already exists
     if (empty($errors) && $phone !== null) {
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM registrants WHERE phone = ?");
-        $stmt->execute([$phone]);
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM registrants WHERE phone = ? AND event_id = ?");
+        $stmt->execute([$phone, $currentEvent['id']]);
         if ($stmt->fetchColumn() > 0) {
             $errors[] = 'This phone number is already registered.';
+        }
+    }
+    if (empty($errors) && $email !== null) {
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM registrants WHERE email = ? AND event_id = ?');
+        $stmt->execute([$email, $currentEvent['id']]);
+        if ($stmt->fetchColumn() > 0) {
+            $errors[] = 'This email address is already registered for this event.';
         }
     }
 
     if (empty($errors)) {
         // Insert registration data into database
-        $event = EVENT_ABBR; // Use the defined constant for event abbreviation
-        $year = date('Y'); // Use the current year for registration
-        $stmt = $pdo->prepare("INSERT INTO registrants (title, surname, othernames, gender, email, phone, age, marital_status, residence, lga, state_of_residence, occupation, trained_as, church_assembly, event, year) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$title, $surname, $othernames, $gender, $email, $phone, $age, $m_status, $residence, $lga, $r_state, $work, $trainedAs, $l_assembly, $event, $year]);
+        $event = $currentEvent['name'];
+        $year = $currentEvent['event_year'];
+        $stmt = $pdo->prepare("INSERT INTO registrants (title, surname, othernames, gender, email, phone, age, marital_status, residence, lga, state_of_residence, occupation, trained_as, church_assembly, event, year, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$title, $surname, $othernames, $gender, $email, $phone, $age, $m_status, $residence, $lga, $r_state, $work, $trainedAs, $l_assembly, $event, $year, $currentEvent['id']]);
 
         $registration_id = $pdo->lastInsertId();
 
